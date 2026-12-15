@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { uploadImage } from "@/lib/upload";
 import { Trash2, ImagePlus, Loader2, Pencil, X } from "lucide-react";
+import { getPlatform } from "@/lib/services";
 
 type Project = {
   id: string;
@@ -23,6 +24,7 @@ const PLATFORMS = [
   { value: "facebook", label: "Facebook" },
   { value: "instagram-threads", label: "Instagram / Threads" },
   { value: "bao-chi", label: "Báo chí" },
+  { value: "website", label: "Website & Công cụ" },
 ];
 
 const SERVICE_TAGS = [
@@ -31,6 +33,13 @@ const SERVICE_TAGS = [
   "Booking viết bài",
   "Mở khoá chức năng",
 ];
+
+// Gợi ý "Loại dịch vụ" = đúng tên hạng mục của nền tảng đang chọn → case tự hiện
+// dưới hạng mục đó trên trang /dich-vu/[slug].
+function tagsFor(platform: string): string[] {
+  const svc = getPlatform(platform)?.services.map((s) => s.title) ?? [];
+  return Array.from(new Set([...svc, ...SERVICE_TAGS]));
+}
 
 const inputCls =
   "mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-none";
@@ -144,9 +153,9 @@ export default function ProjectsPage() {
           <label className="text-sm font-medium text-gray-700">Loại dịch vụ (Nhãn hiện trên ảnh)</label>
           <input list="tag-list" value={tag} onChange={(e) => setTag(e.target.value)} className={inputCls} placeholder="Chọn hoặc nhập tự do..." />
           <datalist id="tag-list">
-            {SERVICE_TAGS.map((t) => (<option key={t} value={t} />))}
+            {tagsFor(platform).map((t) => (<option key={t} value={t} />))}
           </datalist>
-          <p className="mt-1 text-xs text-gray-400">Chọn 1 trong 4 loại có sẵn để hiển thị icon dịch vụ, hoặc nhập tự do (không có icon)</p>
+          <p className="mt-1 text-xs text-gray-400">Chọn đúng tên hạng mục để ảnh case hiện dưới hạng mục đó trong trang dịch vụ (VD: &quot;Mở khóa Livestream&quot;). Ảnh nên là ảnh chụp màn hình kết quả.</p>
         </div>
         <div>
           <label className="text-sm font-medium text-gray-700">Kết quả</label>
