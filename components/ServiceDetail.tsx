@@ -3,13 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { getPlatform, getPlatforms, PriceRow } from "@/lib/services";
-import { IPhone, DEFAULT_PROJECTS } from "@/components/premiumKit";
 import SubFooter3 from "@/components/v3/ui/SubFooter3";
 import PlatformMark from "@/components/v3/ui/PlatformMark";
 import VerifiedTick from "@/components/v3/ui/VerifiedTick";
 import Icon3 from "@/components/v3/ui/Icon3";
 import type { Icon3DName } from "@/lib/homeCopy";
-import { projectLabels, toView } from "@/components/v3/chapters/projects/model";
+import ServiceCases, { caseServiceIndex } from "@/components/ServiceCases";
 import { localizeVi } from "@/lib/v3/format";
 import "@/app/styles/v3-sub.css";
 import "@/app/styles/v3-service.css";
@@ -51,8 +50,7 @@ const TX = {
     processTag: "Quy trình",
     processTitle: "4 bước làm việc",
     processSerif: "minh bạch từng bước",
-    projectsTag: "Dự án liên quan",
-    projectsTitle: "Kết quả đã triển khai",
+    seeCases: (n: number) => `Xem ${n} case thực tế →`,
     faqTag: "FAQ",
     faqTitle: "Câu hỏi thường gặp",
     faqMore: "Chưa thấy câu trả lời bạn cần?",
@@ -97,8 +95,7 @@ const TX = {
     processTag: "Process",
     processTitle: "4 steps",
     processSerif: "transparent at every stage",
-    projectsTag: "Related projects",
-    projectsTitle: "Delivered results",
+    seeCases: (n: number) => `See ${n} real case${n > 1 ? "s" : ""} →`,
     faqTag: "FAQ",
     faqTitle: "Frequently asked questions",
     faqMore: "Didn't find your answer?",
@@ -268,7 +265,17 @@ export default function ServiceDetail({ slug }: { slug: string }) {
     fetchAllProjects().then((d) => mounted && setDbProjects(d));
     return () => { mounted = false; };
   }, []);
-  const projects: DbProject[] = (dbProjects ?? []).filter((p) => matchPlatform(p, platform.slug)).slice(0, 3);
+  const cases: DbProject[] = (dbProjects ?? []).filter((p) => matchPlatform(p, platform.slug));
+  const caseCount = useMemo(
+    () => platform.services.map((_, i) => cases.filter((c) => caseServiceIndex(c.tag, platform.services) === i).length),
+    [cases, platform.services]
+  );
+  const hasCases = cases.length > 0;
+  const [caseFilter, setCaseFilter] = useState<number | "all">("all");
+  const goCases = (i: number) => {
+    setCaseFilter(i);
+    document.getElementById("case-thuc-te")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   // Bảng giá: admin nhập trong DB thì ưu tiên, chưa có thì dùng mặc định.
   const [pricing, setPricing] = useState<PriceRow[]>(platform.pricing);
@@ -308,6 +315,67 @@ export default function ServiceDetail({ slug }: { slug: string }) {
   const acc = onAccent(platform.accent);
   const bigName = platform.short.replace(/\s*\/\s*/g, " / ");
   const marquee = [...platform.services.map((s) => s.title), t.serif.replace(/\.$/, "")];
+
+  const pricingBlock = (
+      <section className="sdx-sec night" id="bang-gia">
+        <div className="sdx-wrap">
+          <div className="sdx-head" data-rv>
+            <div className="sdx-tag">{t.priceTag}</div>
+            <h2 className="sdx-h2">{t.priceTitle}</h2>
+            <p className="sdx-h2-serif">{t.priceSerif}</p>
+          </div>
+          <div className="sdx-prices">
+            {pricing.map((row, i) => {
+              const d = parseDays(row.duration);
+              return (
+                <div className="sdx-ticket" key={i} data-rv style={{ ["--d" as string]: `${i * 80}ms` }}>
+                  <div className="sdx-ticket-head">
+                    <span className="sdx-mono">#{String(i + 1).padStart(2, "0")}</span>
+                    <h3>{row.service}</h3>
+                  </div>
+                  <div className="sdx-ticket-row">
+                    <span>{t.thDuration}</span><b>{row.duration}</b>
+                  </div>
+                  <div className="sdx-ticket-bar"><span style={{ width: d ? `${Math.max(12, (d[1] / maxDays) * 100)}%` : "100%" }} /></div>
+                  <div className="sdx-ticket-row">
+                    <span>{t.thWarranty}</span><b>{row.warranty}</b>
+                  </div>
+                  <div className="sdx-ticket-cut" />
+                  <div className="sdx-ticket-price">
+                    <span>{t.thPrice}</span>
+                    <strong>{row.price}</strong>
+                  </div>
+                  <a href={contact.zalo} target="_blank" rel="noreferrer" className="sdx-ticket-cta">{t.ask}</a>
+                </div>
+              );
+            })}
+          </div>
+          <p className="sdx-note">{t.priceNote}</p>
+        </div>
+      </section>
+  );
+
+  const processBlock = (
+      <section className="sdx-sec cream">
+        <div className="sdx-wrap">
+          <div className="sdx-head" data-rv>
+            <div className="sdx-tag">{t.processTag}</div>
+            <h2 className="sdx-h2">{t.processTitle}</h2>
+            <p className="sdx-h2-serif">{t.processSerif}</p>
+          </div>
+          <ol className="sdx-steps" data-rv>
+            {platform.process.map((step, i) => (
+              <li className="sdx-step" key={i} style={{ ["--d" as string]: `${i * 140}ms` }}>
+                <span className="sdx-step-num">{String(i + 1).padStart(2, "0")}</span>
+                <span className="sdx-step-dot">{i === platform.process.length - 1 ? <VerifiedTick size={22} /> : null}</span>
+                <h3>{step.title}</h3>
+                <p>{step.desc}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+  );
 
   return (
     <div
@@ -380,6 +448,9 @@ export default function ServiceDetail({ slug }: { slug: string }) {
                   {i === 0 && <span className="sdx-badge"><VerifiedTick size={14} check="#0c0d14" />{t.popular}</span>}
                   <h3>{s.title}</h3>
                   <p>{s.desc}</p>
+                  {caseCount[i] > 0 && (
+                    <button type="button" className="sdx-card-cases" onClick={() => goCases(i)}>{t.seeCases(caseCount[i])}</button>
+                  )}
                   {row && (
                     <div className="sdx-card-meta">
                       {row.duration !== "—" && <span>⏱ {row.duration}</span>}
@@ -393,104 +464,21 @@ export default function ServiceDetail({ slug }: { slug: string }) {
         </div>
       </section>
 
-      {/* ───────── PRICING ───────── */}
-      <section className="sdx-sec night" id="bang-gia">
-        <div className="sdx-wrap">
-          <div className="sdx-head" data-rv>
-            <div className="sdx-tag">{t.priceTag}</div>
-            <h2 className="sdx-h2">{t.priceTitle}</h2>
-            <p className="sdx-h2-serif">{t.priceSerif}</p>
-          </div>
-          <div className="sdx-prices">
-            {pricing.map((row, i) => {
-              const d = parseDays(row.duration);
-              return (
-                <div className="sdx-ticket" key={i} data-rv style={{ ["--d" as string]: `${i * 80}ms` }}>
-                  <div className="sdx-ticket-head">
-                    <span className="sdx-mono">#{String(i + 1).padStart(2, "0")}</span>
-                    <h3>{row.service}</h3>
-                  </div>
-                  <div className="sdx-ticket-row">
-                    <span>{t.thDuration}</span><b>{row.duration}</b>
-                  </div>
-                  <div className="sdx-ticket-bar"><span style={{ width: d ? `${Math.max(12, (d[1] / maxDays) * 100)}%` : "100%" }} /></div>
-                  <div className="sdx-ticket-row">
-                    <span>{t.thWarranty}</span><b>{row.warranty}</b>
-                  </div>
-                  <div className="sdx-ticket-cut" />
-                  <div className="sdx-ticket-price">
-                    <span>{t.thPrice}</span>
-                    <strong>{row.price}</strong>
-                  </div>
-                  <a href={contact.zalo} target="_blank" rel="noreferrer" className="sdx-ticket-cta">{t.ask}</a>
-                </div>
-              );
-            })}
-          </div>
-          <p className="sdx-note">{t.priceNote}</p>
-        </div>
-      </section>
-
-      {/* ───────── PROCESS ───────── */}
-      <section className="sdx-sec cream">
-        <div className="sdx-wrap">
-          <div className="sdx-head" data-rv>
-            <div className="sdx-tag">{t.processTag}</div>
-            <h2 className="sdx-h2">{t.processTitle}</h2>
-            <p className="sdx-h2-serif">{t.processSerif}</p>
-          </div>
-          <ol className="sdx-steps" data-rv>
-            {platform.process.map((step, i) => (
-              <li className="sdx-step" key={i} style={{ ["--d" as string]: `${i * 140}ms` }}>
-                <span className="sdx-step-num">{String(i + 1).padStart(2, "0")}</span>
-                <span className="sdx-step-dot">{i === platform.process.length - 1 ? <VerifiedTick size={22} /> : null}</span>
-                <h3>{step.title}</h3>
-                <p>{step.desc}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      {/* ───────── PROJECTS ───────── */}
-      {projects.length > 0 && (
-        <section className="sdx-sec night">
-          <div className="sdx-wrap">
-            <div className="sdx-head" data-rv>
-              <div className="sdx-tag">{t.projectsTag}</div>
-              <h2 className="sdx-h2">{t.projectsTitle}</h2>
-            </div>
-            <div className="sdx-projects">
-              {projects.map((pj, i) => {
-                const v = toView(pj, lang, i);
-                const body = (
-                  <>
-                    <IPhone src={v.image} fallback={DEFAULT_PROJECTS[i]?.image_url} alt={v.title} size="sm" />
-                    <div className="sdx-project-body">
-                      <h3>{v.title}</h3>
-                      <span className="sdx-project-handle">{v.handle ?? v.note ?? " "}</span>
-                      {v.outcome && (
-                        <span className="sdx-project-result">
-                          <VerifiedTick size={16} check="#0c0d14" />
-                          <span>{v.outcome}{v.days != null ? <em> · {projectLabels(lang).days(v.days)}</em> : null}</span>
-                        </span>
-                      )}
-                    </div>
-                  </>
-                );
-                return v.href ? (
-                  <a className="sdx-project is-link" key={v.id} href={v.href} target="_blank" rel="noreferrer" data-rv>{body}</a>
-                ) : (
-                  <div className="sdx-project" key={v.id} data-rv>{body}</div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+      {/* ───────── CASES → PROCESS → PRICING (có case) | PRICING → PROCESS (chưa có) ───────── */}
+      {hasCases && (
+        <ServiceCases
+          cases={cases}
+          services={platform.services}
+          lang={lang}
+          slug={slug}
+          filter={caseFilter}
+          onFilter={setCaseFilter}
+        />
       )}
+      {hasCases ? <>{processBlock}{pricingBlock}</> : <>{pricingBlock}{processBlock}</>}
 
       {/* ───────── FAQ ───────── */}
-      <section className={`sdx-sec ${projects.length > 0 ? "cream" : "night"}`}>
+      <section className={`sdx-sec ${hasCases ? "cream" : "night"}`}>
         <div className="sdx-wrap sdx-faq-grid">
           <div className="sdx-head sticky" data-rv>
             <div className="sdx-tag">{t.faqTag}</div>
@@ -514,7 +502,7 @@ export default function ServiceDetail({ slug }: { slug: string }) {
       </section>
 
       {/* ───────── OTHER PLATFORMS ───────── */}
-      <section className={`sdx-sec ${projects.length > 0 ? "night" : "cream"}`}>
+      <section className={`sdx-sec ${hasCases ? "night" : "cream"}`}>
         <div className="sdx-wrap">
           <div className="sdx-head" data-rv>
             <div className="sdx-tag">{t.othersTag}</div>
