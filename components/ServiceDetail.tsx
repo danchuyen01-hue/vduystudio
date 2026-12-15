@@ -1,17 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { getPlatform, getPlatforms, PriceRow } from "@/lib/services";
-import { site } from "@/lib/site";
 import { IPhone, DEFAULT_PROJECTS } from "@/components/premiumKit";
 import SubFooter3 from "@/components/v3/ui/SubFooter3";
 import PlatformMark from "@/components/v3/ui/PlatformMark";
 import VerifiedTick from "@/components/v3/ui/VerifiedTick";
+import Icon3 from "@/components/v3/ui/Icon3";
+import type { Icon3DName } from "@/lib/homeCopy";
 import { projectLabels, toView } from "@/components/v3/chapters/projects/model";
 import { localizeVi } from "@/lib/v3/format";
 import "@/app/styles/v3-sub.css";
-import { useLang, LangToggle } from "@/lib/i18n";
+import "@/app/styles/v3-service.css";
+import { useLang } from "@/lib/i18n";
 import { fetchPricing, fetchAllProjects, DbProject } from "@/lib/data";
 import { useContact } from "@/lib/useContact";
 
@@ -24,58 +26,96 @@ function matchPlatform(p: DbProject, slug: string): boolean {
 
 const TX = {
   vi: {
-    home: "Trang chủ",
-    contactCta: "Liên hệ tư vấn",
     allServices: "← Tất cả dịch vụ",
-    serviceOf: (n: string) => `Dịch vụ ${n}`,
-    getQuote: "Nhận báo giá",
-    viewPricing: "Xem bảng giá",
+    eyebrow: (n: number) => `Dịch vụ · ${String(n).padStart(2, "0")} hạng mục`,
+    serif: "Uy tín được xác minh.",
+    getQuote: "Nhận báo giá qua Zalo",
+    viewPricing: "Xem bảng giá ↓",
+    factFast: "Xử lý nhanh từ",
+    factWarranty: "Bảo hành đến",
+    factCount: "Hạng mục dịch vụ",
+    day: (n: number) => `${n} ngày`,
+    month: (n: number) => `${n} tháng`,
     catTag: "Hạng mục",
     catTitle: "Chi tiết dịch vụ",
+    catSerif: "làm đúng chính sách nền tảng",
+    popular: "Phổ biến nhất",
     priceTag: "Bảng giá",
     priceTitle: "Báo giá & thời gian",
-    thService: "Dịch vụ",
+    priceSerif: "minh bạch, cam kết bằng văn bản",
     thDuration: "Thời gian",
     thWarranty: "Bảo hành",
     thPrice: "Giá",
+    ask: "Hỏi giá gói này →",
     priceNote: "* Giá cụ thể phụ thuộc hiện trạng tài khoản. Liên hệ để nhận báo giá chính xác và cam kết bằng văn bản.",
     processTag: "Quy trình",
-    processTitle: "Cách chúng tôi làm việc",
+    processTitle: "4 bước làm việc",
+    processSerif: "minh bạch từng bước",
     projectsTag: "Dự án liên quan",
     projectsTitle: "Kết quả đã triển khai",
     faqTag: "FAQ",
     faqTitle: "Câu hỏi thường gặp",
+    faqMore: "Chưa thấy câu trả lời bạn cần?",
+    faqChat: "Chat Zalo với chuyên viên",
     othersTag: "Nền tảng khác",
     othersTitle: "Bạn cũng có thể quan tâm",
-    ctaTitle: (n: string) => `Sẵn sàng bắt đầu với ${n}?`,
-    ctaSub: "Nhắn tin để được tư vấn và nhận báo giá miễn phí.",
+    handle: "@thuonghieu.cuaban",
+    brand: "Thương hiệu của bạn",
+    statusWork: "Đang xử lý",
+    statusDone: "Đã xác minh",
+    statusDoneWeb: "Đã go-live",
+    statusDonePress: "Đã xuất bản",
+    followers: "Follower",
+    likes: "Lượt thích",
+    posts: "Bài viết",
+    pressMast: "BÁO ĐIỆN TỬ",
+    pressHead: "Thương hiệu của bạn lên trang nhất",
   },
   en: {
-    home: "Home",
-    contactCta: "Get in touch",
     allServices: "← All services",
-    serviceOf: (n: string) => `${n} services`,
-    getQuote: "Get a quote",
-    viewPricing: "View pricing",
+    eyebrow: (n: number) => `Services · ${String(n).padStart(2, "0")} offerings`,
+    serif: "Credibility, verified.",
+    getQuote: "Get a quote on Zalo",
+    viewPricing: "View pricing ↓",
+    factFast: "Turnaround from",
+    factWarranty: "Warranty up to",
+    factCount: "Service offerings",
+    day: (n: number) => `${n} day${n > 1 ? "s" : ""}`,
+    month: (n: number) => `${n} months`,
     catTag: "Services",
     catTitle: "What we do",
+    catSerif: "strictly within platform policy",
+    popular: "Most popular",
     priceTag: "Pricing",
     priceTitle: "Pricing & timeline",
-    thService: "Service",
+    priceSerif: "transparent, committed in writing",
     thDuration: "Timeline",
     thWarranty: "Warranty",
     thPrice: "Price",
+    ask: "Ask about this →",
     priceNote: "* Final pricing depends on your account's current state. Contact us for an exact quote with a written commitment.",
     processTag: "Process",
-    processTitle: "How we work",
+    processTitle: "4 steps",
+    processSerif: "transparent at every stage",
     projectsTag: "Related projects",
     projectsTitle: "Delivered results",
     faqTag: "FAQ",
     faqTitle: "Frequently asked questions",
+    faqMore: "Didn't find your answer?",
+    faqChat: "Chat with a specialist on Zalo",
     othersTag: "Other platforms",
     othersTitle: "You may also need",
-    ctaTitle: (n: string) => `Ready to start with ${n}?`,
-    ctaSub: "Message us for free consultation and a quote.",
+    handle: "@yourbrand",
+    brand: "Your brand",
+    statusWork: "In progress",
+    statusDone: "Verified",
+    statusDoneWeb: "Live",
+    statusDonePress: "Published",
+    followers: "Followers",
+    likes: "Likes",
+    posts: "Posts",
+    pressMast: "DAILY NEWS",
+    pressHead: "Your brand makes the front page",
   },
 };
 
@@ -91,23 +131,144 @@ function onAccent(hex: string): { fg: string; bg: string } {
   return { fg: "#fff", bg: `rgb(${dark.join(",")})` };
 }
 
+// Icon cho từng hạng mục theo từ khoá tiêu đề.
+function serviceIcon(title: string, slug: string): Icon3DName {
+  const t = title.toLowerCase();
+  if (/tích xanh|verif/.test(t)) return "verify";
+  if (/livestream/.test(t)) return "megaphone";
+  if (/giỏ hàng|shop|bán hàng|e-?commerce/.test(t)) return "growth";
+  if (/mở khóa|unlock|khôi phục|recover/.test(t)) return "unlock";
+  if (/báo|press|booking/.test(t)) return "press";
+  if (/pr|seo|content/.test(t)) return "megaphone";
+  if (/phần mềm|software|tool|công cụ/.test(t)) return "shield";
+  if (slug === "website") return "website";
+  return "verify";
+}
+
+// "7–15 ngày" → [7, 15]; "24h" → [1, 1]; không có số → null.
+function parseDays(s: string): [number, number] | null {
+  const nums = (s.match(/\d+/g) || []).map(Number);
+  if (!nums.length) return null;
+  const isHours = /\bh\b|giờ|hour/i.test(s);
+  const conv = (n: number) => (isHours ? Math.max(1, Math.ceil(n / 24)) : n);
+  return [conv(nums[0]), conv(nums[nums.length - 1])];
+}
+function parseMonths(s: string): number | null {
+  const m = s.match(/(\d+)\s*(tháng|month)/i);
+  return m ? Number(m[1]) : null;
+}
+
+// Ghép hàng giá với hạng mục theo 2 từ đầu tiêu đề (bảng giá admin có thể khác thứ tự).
+function findPrice(title: string, rows: PriceRow[]): PriceRow | undefined {
+  const key = title.toLowerCase().split(/\s+/).slice(0, 2).join(" ");
+  return rows.find((r) => r.service.toLowerCase().startsWith(key));
+}
+
+// Hiện dần khi cuộn tới — chỉ ẩn trước khi JS chạy được (root có class sdx-js).
+function useReveal(root: React.RefObject<HTMLElement>) {
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    el.classList.add("sdx-js");
+    const items = el.querySelectorAll<HTMLElement>("[data-rv]:not(.is-in)");
+    if (!("IntersectionObserver" in window)) {
+      items.forEach((i) => i.classList.add("is-in"));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => {
+        if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); }
+      }),
+      { rootMargin: "0px 0px -10% 0px", threshold: 0.12 }
+    );
+    items.forEach((i) => io.observe(i));
+    return () => io.disconnect();
+  });
+}
+
+// Thẻ "xác minh trực tiếp" ở hero: chạy qua 4 bước quy trình rồi bật dấu tích.
+function LiveCard({ slug, steps, t }: { slug: string; steps: string[]; t: (typeof TX)["vi"] }) {
+  const total = steps.length + 1; // bước cuối = hoàn tất
+  const [i, setI] = useState(total - 1);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setI(0);
+    const id = window.setInterval(() => setI((v) => (v + 1) % (total + 1)), 1500);
+    return () => window.clearInterval(id);
+  }, [total]);
+  const step = Math.min(i, total - 1);
+  const done = step === total - 1;
+  const doneLabel = slug === "website" ? t.statusDoneWeb : slug === "bao-chi" ? t.statusDonePress : t.statusDone;
+
+  return (
+    <div className={`sdx-live ${done ? "is-done" : ""}`} aria-hidden>
+      <div className="sdx-live-glow" />
+      <div className="sdx-live-card">
+        <div className="sdx-live-top">
+          <span className="sdx-live-dot" />
+          <span className="sdx-mono">VDUYSTUDIO · LIVE</span>
+          <span className={`sdx-live-pill ${done ? "ok" : ""}`}>{done ? doneLabel : t.statusWork}</span>
+        </div>
+
+        {slug === "bao-chi" ? (
+          <div className="sdx-live-press">
+            <div className="sdx-live-mast">{t.pressMast}</div>
+            <div className="sdx-live-headline">{t.pressHead}</div>
+            <div className="sdx-live-lines"><i /><i /><i style={{ width: "70%" }} /></div>
+            <div className="sdx-live-img" />
+          </div>
+        ) : slug === "website" ? (
+          <div className="sdx-live-web">
+            <div className="sdx-live-bar"><b /><b /><b /><span>yourbrand.vn</span></div>
+            <div className="sdx-live-webhero"><i /><i style={{ width: "55%" }} /><em /></div>
+            <div className="sdx-live-webgrid"><i /><i /><i /></div>
+          </div>
+        ) : (
+          <div className="sdx-live-profile">
+            <div className="sdx-live-avatar"><PlatformMark platform={slug} size={40} /></div>
+            <div className="sdx-live-name">
+              {t.brand}
+              <span className="sdx-live-tick"><VerifiedTick size={20} /></span>
+            </div>
+            <div className="sdx-live-handle">{t.handle}</div>
+            <div className="sdx-live-stats">
+              <div><b>128</b><span>{t.posts}</span></div>
+              <div><b>1,2Tr</b><span>{t.followers}</span></div>
+              <div><b>48,6Tr</b><span>{t.likes}</span></div>
+            </div>
+          </div>
+        )}
+
+        <ol className="sdx-live-steps">
+          {steps.map((s, k) => (
+            <li key={k} className={k < step ? "past" : k === step ? "now" : ""}>
+              <span className="sdx-live-n">{k < step || done ? "✓" : k + 1}</span>
+              <span>{s}</span>
+            </li>
+          ))}
+        </ol>
+        <div className="sdx-live-progress"><span style={{ width: `${(step / (total - 1)) * 100}%` }} /></div>
+      </div>
+    </div>
+  );
+}
+
 export default function ServiceDetail({ slug }: { slug: string }) {
   const { lang } = useLang();
   const t = TX[lang];
   const contact = useContact();
   const platform = getPlatform(slug, lang) ?? getPlatform(slug, "vi")!;
   const others = getPlatforms(lang).filter((p) => p.slug !== platform.slug);
+  const rootRef = useRef<HTMLDivElement>(null);
 
-  // Dự án thật từ DB theo nền tảng — không có thì fallback showcase.
+  // Dự án thật từ DB theo nền tảng — không có thì ẩn cả mục.
   const [dbProjects, setDbProjects] = useState<DbProject[] | null>(null);
   useEffect(() => {
     let mounted = true;
     fetchAllProjects().then((d) => mounted && setDbProjects(d));
     return () => { mounted = false; };
   }, []);
-  const related = (dbProjects ?? []).filter((p) => matchPlatform(p, platform.slug));
-  // Chỉ hiện dự án THỰC SỰ cùng nền tảng; chưa có thì ẩn cả mục (trước đây rơi về dự án TikTok mẫu nên trang Báo chí/Website hiện nhầm).
-  const projects: DbProject[] = related.slice(0, 3);
+  const projects: DbProject[] = (dbProjects ?? []).filter((p) => matchPlatform(p, platform.slug)).slice(0, 3);
 
   // Bảng giá: admin nhập trong DB thì ưu tiên, chưa có thì dùng mặc định.
   const [pricing, setPricing] = useState<PriceRow[]>(platform.pricing);
@@ -126,266 +287,259 @@ export default function ServiceDetail({ slug }: { slug: string }) {
         }))
       );
     });
-    return () => {
-      mounted = false;
-    };
+    return () => { mounted = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, lang]);
 
-  return (
-    <div className="v3-sub-page sd-root" style={{ ["--accent" as string]: platform.accent, ["--on-accent" as string]: onAccent(platform.accent).fg, ["--accent-solid" as string]: onAccent(platform.accent).bg }}>
+  useReveal(rootRef);
 
-      {/* HERO */}
-      <header className="sd-hero">
-        <Link href="/" className="sd-crumb">
-          {t.allServices}
-        </Link>
-        <div className="sd-hero-logo"><PlatformMark platform={slug} size={64} /></div>
-        <h1>{t.serviceOf(platform.name)}</h1>
-        <p>{platform.tagline}</p>
-        <div className="sd-hero-ctas">
-          <a href={contact.zalo} target="_blank" rel="noreferrer" className="sd-btn">
-            {t.getQuote}
-          </a>
-          <a href="#bang-gia" className="sd-btn ghost">
-            {t.viewPricing}
-          </a>
+  // Số liệu nhanh ở hero, tính từ bảng giá.
+  const facts = useMemo(() => {
+    const days = pricing.map((r) => parseDays(r.duration)).filter(Boolean) as [number, number][];
+    const months = pricing.map((r) => parseMonths(r.warranty)).filter((m): m is number => m != null);
+    const out: { v: string; l: string }[] = [];
+    if (days.length) out.push({ v: t.day(Math.min(...days.map((d) => d[0]))), l: t.factFast });
+    if (months.length) out.push({ v: t.month(Math.max(...months)), l: t.factWarranty });
+    out.push({ v: String(platform.services.length).padStart(2, "0"), l: t.factCount });
+    return out;
+  }, [pricing, platform.services.length, t]);
+  const maxDays = Math.max(1, ...pricing.map((r) => parseDays(r.duration)?.[1] ?? 0));
+
+  const acc = onAccent(platform.accent);
+  const bigName = platform.short.replace(/\s*\/\s*/g, " / ");
+  const marquee = [...platform.services.map((s) => s.title), t.serif.replace(/\.$/, "")];
+
+  return (
+    <div
+      ref={rootRef}
+      className="v3-sub-page sdx"
+      style={{
+        ["--accent" as string]: platform.accent,
+        ["--on-accent" as string]: acc.fg,
+        ["--accent-solid" as string]: acc.bg,
+      }}
+    >
+      {/* ───────── HERO ───────── */}
+      <header className="sdx-hero">
+        <div className="sdx-hero-bg" aria-hidden>
+          <div className="sdx-hero-grid" />
+          <div className="sdx-hero-orb a" />
+          <div className="sdx-hero-orb b" />
+        </div>
+        <div className="sdx-wrap sdx-hero-in">
+          <div className="sdx-hero-copy">
+            <Link href="/#services" className="sdx-crumb">{t.allServices}</Link>
+            <div className="sdx-eyebrow"><span className="sdx-live-dot" />{t.eyebrow(platform.services.length)}</div>
+            <h1 className="sdx-h1">
+              <span className="sdx-h1-big" data-len={bigName.length > 6 ? "long" : "short"}>{bigName}</span>
+              <span className="sdx-h1-serif">{t.serif}</span>
+            </h1>
+            <p className="sdx-lead">{platform.tagline}</p>
+            <div className="sdx-ctas">
+              <a href={contact.zalo} target="_blank" rel="noreferrer" className="sdx-btn">{t.getQuote}</a>
+              <a href="#bang-gia" className="sdx-btn ghost">{t.viewPricing}</a>
+            </div>
+            <dl className="sdx-facts">
+              {facts.map((f) => (
+                <div key={f.l}><dt>{f.l}</dt><dd>{f.v}</dd></div>
+              ))}
+            </dl>
+          </div>
+          <LiveCard slug={slug} steps={platform.process.map((p) => p.title)} t={t} />
         </div>
       </header>
 
-      {/* SERVICES */}
-      <section className="sd-section">
-        <div className="sd-tag">{t.catTag}</div>
-        <h2>{t.catTitle}</h2>
-        <div className="sd-services">
-          {platform.services.map((s, i) => (
-            <div className="sd-service" key={i}>
-              <div className="sd-service-num">{String(i + 1).padStart(2, "0")}</div>
-              <div>
-                <h3>{s.title}</h3>
-                <p>{s.desc}</p>
-              </div>
-            </div>
+      {/* ───────── MARQUEE ───────── */}
+      <div className="sdx-marquee" aria-hidden>
+        <div className="sdx-marquee-track">
+          {[0, 1, 2, 3].map((k) => (
+            <span key={k}>
+              {marquee.map((m, j) => (<span key={j}><b>{m}</b><i>✦</i></span>))}
+            </span>
           ))}
         </div>
-      </section>
+      </div>
 
-      {/* PRICING */}
-      <section className="sd-section" id="bang-gia">
-        <div className="sd-tag">{t.priceTag}</div>
-        <h2>{t.priceTitle}</h2>
-        <div className="sd-table-wrap">
-          <table className="sd-table">
-            <thead>
-              <tr>
-                <th>{t.thService}</th>
-                <th>{t.thDuration}</th>
-                <th>{t.thWarranty}</th>
-                <th>{t.thPrice}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pricing.map((row, i) => (
-                <tr key={i}>
-                  <td data-label={t.thService}>{row.service}</td>
-                  <td data-label={t.thDuration}>{row.duration}</td>
-                  <td data-label={t.thWarranty}>{row.warranty}</td>
-                  <td data-label={t.thPrice} className="sd-price">{row.price}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="sd-note">{t.priceNote}</p>
-      </section>
-
-      {/* PROCESS */}
-      <section className="sd-section">
-        <div className="sd-tag">{t.processTag}</div>
-        <h2>{t.processTitle}</h2>
-        <div className="sd-steps">
-          {platform.process.map((step, i) => (
-            <div className="sd-step" key={i}>
-              <div className="sd-step-num">{i + 1}</div>
-              <h4>{step.title}</h4>
-              <p>{step.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* PROJECTS */}
-      {projects.length > 0 && (
-      <section className="sd-section">
-        <div className="sd-tag">{t.projectsTag}</div>
-        <h2>{t.projectsTitle}</h2>
-        <div className="sd-projects">
-          {projects.map((pj, i) => {
-            const v = toView(pj, lang, i);
-            const body = (
-              <>
-                <IPhone src={v.image} fallback={DEFAULT_PROJECTS[i]?.image_url} alt={v.title} size="sm" />
-                <div className="sd-project-body">
-                  <h4>{v.title}</h4>
-                  <span className="sd-project-handle">{v.handle ?? v.note ?? "\u00a0"}</span>
-                  {v.outcome && (
-                    <span className="sd-project-result">
-                      <VerifiedTick size={16} check="#0c0d14" />
-                      <span>{v.outcome}{v.days != null ? <em> · {projectLabels(lang).days(v.days)}</em> : null}</span>
-                    </span>
+      {/* ───────── SERVICES ───────── */}
+      <section className="sdx-sec cream">
+        <div className="sdx-wrap">
+          <div className="sdx-head" data-rv>
+            <div className="sdx-tag">{t.catTag}</div>
+            <h2 className="sdx-h2">{t.catTitle}</h2>
+            <p className="sdx-h2-serif">{t.catSerif}</p>
+          </div>
+          <div className={`sdx-bento n${platform.services.length}`}>
+            {platform.services.map((s, i) => {
+              const row = findPrice(s.title, pricing);
+              return (
+                <article className={`sdx-card ${i === 0 ? "feat" : ""}`} key={i} data-rv style={{ ["--d" as string]: `${i * 80}ms` }}>
+                  <div className="sdx-card-top">
+                    <span className="sdx-card-ic"><Icon3 name={serviceIcon(s.title, slug)} size={i === 0 ? 30 : 24} /></span>
+                    <span className="sdx-card-num">{String(i + 1).padStart(2, "0")}</span>
+                  </div>
+                  {i === 0 && <span className="sdx-badge"><VerifiedTick size={14} check="#0c0d14" />{t.popular}</span>}
+                  <h3>{s.title}</h3>
+                  <p>{s.desc}</p>
+                  {row && (
+                    <div className="sdx-card-meta">
+                      {row.duration !== "—" && <span>⏱ {row.duration}</span>}
+                      {row.warranty !== "—" && <span>🛡 {row.warranty}</span>}
+                    </div>
                   )}
-                </div>
-              </>
-            );
-            return v.href ? (
-              <a className="sd-project is-link" key={v.id} href={v.href} target="_blank" rel="noreferrer">{body}</a>
-            ) : (
-              <div className="sd-project" key={v.id}>{body}</div>
-            );
-          })}
+                </article>
+              );
+            })}
+          </div>
         </div>
       </section>
+
+      {/* ───────── PRICING ───────── */}
+      <section className="sdx-sec night" id="bang-gia">
+        <div className="sdx-wrap">
+          <div className="sdx-head" data-rv>
+            <div className="sdx-tag">{t.priceTag}</div>
+            <h2 className="sdx-h2">{t.priceTitle}</h2>
+            <p className="sdx-h2-serif">{t.priceSerif}</p>
+          </div>
+          <div className="sdx-prices">
+            {pricing.map((row, i) => {
+              const d = parseDays(row.duration);
+              return (
+                <div className="sdx-ticket" key={i} data-rv style={{ ["--d" as string]: `${i * 80}ms` }}>
+                  <div className="sdx-ticket-head">
+                    <span className="sdx-mono">#{String(i + 1).padStart(2, "0")}</span>
+                    <h3>{row.service}</h3>
+                  </div>
+                  <div className="sdx-ticket-row">
+                    <span>{t.thDuration}</span><b>{row.duration}</b>
+                  </div>
+                  <div className="sdx-ticket-bar"><span style={{ width: d ? `${Math.max(12, (d[1] / maxDays) * 100)}%` : "100%" }} /></div>
+                  <div className="sdx-ticket-row">
+                    <span>{t.thWarranty}</span><b>{row.warranty}</b>
+                  </div>
+                  <div className="sdx-ticket-cut" />
+                  <div className="sdx-ticket-price">
+                    <span>{t.thPrice}</span>
+                    <strong>{row.price}</strong>
+                  </div>
+                  <a href={contact.zalo} target="_blank" rel="noreferrer" className="sdx-ticket-cta">{t.ask}</a>
+                </div>
+              );
+            })}
+          </div>
+          <p className="sdx-note">{t.priceNote}</p>
+        </div>
+      </section>
+
+      {/* ───────── PROCESS ───────── */}
+      <section className="sdx-sec cream">
+        <div className="sdx-wrap">
+          <div className="sdx-head" data-rv>
+            <div className="sdx-tag">{t.processTag}</div>
+            <h2 className="sdx-h2">{t.processTitle}</h2>
+            <p className="sdx-h2-serif">{t.processSerif}</p>
+          </div>
+          <ol className="sdx-steps" data-rv>
+            {platform.process.map((step, i) => (
+              <li className="sdx-step" key={i} style={{ ["--d" as string]: `${i * 140}ms` }}>
+                <span className="sdx-step-num">{String(i + 1).padStart(2, "0")}</span>
+                <span className="sdx-step-dot">{i === platform.process.length - 1 ? <VerifiedTick size={22} /> : null}</span>
+                <h3>{step.title}</h3>
+                <p>{step.desc}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* ───────── PROJECTS ───────── */}
+      {projects.length > 0 && (
+        <section className="sdx-sec night">
+          <div className="sdx-wrap">
+            <div className="sdx-head" data-rv>
+              <div className="sdx-tag">{t.projectsTag}</div>
+              <h2 className="sdx-h2">{t.projectsTitle}</h2>
+            </div>
+            <div className="sdx-projects">
+              {projects.map((pj, i) => {
+                const v = toView(pj, lang, i);
+                const body = (
+                  <>
+                    <IPhone src={v.image} fallback={DEFAULT_PROJECTS[i]?.image_url} alt={v.title} size="sm" />
+                    <div className="sdx-project-body">
+                      <h3>{v.title}</h3>
+                      <span className="sdx-project-handle">{v.handle ?? v.note ?? " "}</span>
+                      {v.outcome && (
+                        <span className="sdx-project-result">
+                          <VerifiedTick size={16} check="#0c0d14" />
+                          <span>{v.outcome}{v.days != null ? <em> · {projectLabels(lang).days(v.days)}</em> : null}</span>
+                        </span>
+                      )}
+                    </div>
+                  </>
+                );
+                return v.href ? (
+                  <a className="sdx-project is-link" key={v.id} href={v.href} target="_blank" rel="noreferrer" data-rv>{body}</a>
+                ) : (
+                  <div className="sdx-project" key={v.id} data-rv>{body}</div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
       )}
 
-      {/* FAQ */}
-      <section className="sd-section">
-        <div className="sd-tag">{t.faqTag}</div>
-        <h2>{t.faqTitle}</h2>
-        <div className="sd-faq">
-          {platform.faq.map((f, i) => (
-            <div className="sd-faq-item" key={i}>
-              <div className="sd-faq-q">{f.q}</div>
-              <div className="sd-faq-a">{f.a}</div>
-            </div>
-          ))}
+      {/* ───────── FAQ ───────── */}
+      <section className={`sdx-sec ${projects.length > 0 ? "cream" : "night"}`}>
+        <div className="sdx-wrap sdx-faq-grid">
+          <div className="sdx-head sticky" data-rv>
+            <div className="sdx-tag">{t.faqTag}</div>
+            <h2 className="sdx-h2">{t.faqTitle}</h2>
+            <p className="sdx-faq-more">{t.faqMore}</p>
+            <a href={contact.zalo} target="_blank" rel="noreferrer" className="sdx-btn small">{t.faqChat}</a>
+          </div>
+          <div className="sdx-faq">
+            {platform.faq.map((f, i) => (
+              <details className="sdx-faq-item" key={i} open={i === 0} data-rv>
+                <summary>
+                  <span className="sdx-mono">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="sdx-faq-q">{f.q}</span>
+                  <span className="sdx-faq-plus" aria-hidden />
+                </summary>
+                <div className="sdx-faq-a">{f.a}</div>
+              </details>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* OTHER PLATFORMS */}
-      <section className="sd-section">
-        <div className="sd-tag">{t.othersTag}</div>
-        <h2>{t.othersTitle}</h2>
-        <div className="sd-others">
-          {others.map((o) => (
-            <Link href={`/dich-vu/${o.slug}`} key={o.slug} className="sd-other">
-              <span className="sd-other-dot" style={{ background: o.accent }} />
-              <div>
+      {/* ───────── OTHER PLATFORMS ───────── */}
+      <section className={`sdx-sec ${projects.length > 0 ? "night" : "cream"}`}>
+        <div className="sdx-wrap">
+          <div className="sdx-head" data-rv>
+            <div className="sdx-tag">{t.othersTag}</div>
+            <h2 className="sdx-h2">{t.othersTitle}</h2>
+          </div>
+          <div className="sdx-others">
+            {others.map((o, i) => (
+              <Link
+                href={`/dich-vu/${o.slug}`}
+                key={o.slug}
+                className="sdx-other"
+                data-rv
+                style={{ ["--oc" as string]: o.accent, ["--d" as string]: `${i * 70}ms` }}
+              >
+                <span className="sdx-other-mark"><PlatformMark platform={o.slug} size={36} /></span>
                 <b>{o.name}</b>
-                <span>{o.tagline}</span>
-              </div>
-              <span className="sd-other-arrow">→</span>
-            </Link>
-          ))}
+                <span className="sdx-other-tag">{o.tagline}</span>
+                <span className="sdx-other-arrow" aria-hidden>↗</span>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
       <SubFooter3 />
-
-      <style dangerouslySetInnerHTML={{ __html: `
-.sd-root{--fg:#f8fafc;--muted:#94a3b8;--line:rgba(255,255,255,.08);--panel:rgba(255,255,255,.03);--cyan:#2140f0;--bg:#0c0d14;font-family:var(--font-inter),system-ui,sans-serif;background:var(--bg);color:var(--fg);min-height:100vh;position:relative;overflow-x:hidden;}
-.sd-root *{box-sizing:border-box;}
-.sd-space{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
-.sd-stars{position:absolute;inset:-100px;background-image:
- radial-gradient(1.2px 1.2px at 25px 35px,#fff,transparent),
- radial-gradient(1px 1px at 125px 88px,rgba(255,255,255,.8),transparent),
- radial-gradient(1.4px 1.4px at 210px 160px,#cfe3ff,transparent),
- radial-gradient(1px 1px at 310px 55px,rgba(255,255,255,.7),transparent),
- radial-gradient(1.1px 1.1px at 80px 220px,#fff,transparent);
- background-size:360px 320px;opacity:.6;}
-.sd-nebula{position:absolute;inset:0;background:
- radial-gradient(700px 500px at 82% 4%,rgba(45,212,191,.1),transparent 65%),
- radial-gradient(640px 520px at 8% 30%,rgba(8,145,178,.12),transparent 65%);}
-.sd-root>*:not(.sd-space){position:relative;z-index:1;}
-
-.sd-nav{display:flex;justify-content:space-between;align-items:center;padding:12px clamp(16px,4vw,40px);position:sticky;top:0;z-index:20;background:rgba(2,9,12,.8);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);}
-.sd-nav-links{display:flex;align-items:center;gap:18px;font-size:14px;font-weight:500;color:var(--muted);}
-.sd-nav-cta{border:1px solid var(--accent);color:var(--fg);background:color-mix(in srgb,var(--accent) 14%,transparent);padding:9px 18px;border-radius:100px;font-weight:600;}
-.sd-nav-cta:hover{background:var(--accent-solid);color:var(--on-accent);}
-.sd-hero{max-width:900px;margin:0 auto;padding:64px clamp(16px,4vw,40px) 46px;text-align:center;}
-.sd-crumb{color:var(--muted);font-size:13px;font-weight:600;display:block;margin-bottom:26px;}
-.sd-crumb:hover{color:var(--fg);}
-.sd-hero-logo{display:flex;justify-content:center;margin-bottom:20px;}
-.sd-hero h1{font-size:clamp(32px,5vw,52px);font-weight:900;letter-spacing:-1.5px;margin:0 0 16px;color:#fff;}
-.sd-hero p{color:var(--muted);font-size:17px;max-width:560px;margin:0 auto 28px;line-height:1.6;}
-.sd-hero-ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
-.sd-btn{display:inline-block;background:linear-gradient(135deg,#2547f4 0%,#1732c5 100%);color:#fff;padding:14px 28px;border-radius:100px;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 4px 20px rgba(37,71,244,.4);transition:transform .2s,box-shadow .2s;}
-.sd-btn:hover{transform:translateY(-1px);box-shadow:0 8px 28px rgba(37,71,244,.6);}
-.sd-btn.ghost{background:rgba(255,255,255,.05);color:#fff;border:1px solid rgba(255,255,255,.15);box-shadow:none;}
-.sd-btn.ghost:hover{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.1);}
-.sd-btn.light{background:#fff;color:#0c0d14;}
-.sd-btn.ghost-light{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.3);}
-
-.sd-section{max-width:1080px;margin:0 auto;padding:52px clamp(16px,4vw,40px);border-top:1px solid var(--line);}
-.sd-tag{color:color-mix(in srgb,var(--accent) 62%,#fff);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px;}
-.sd-section h2{font-size:clamp(24px,3.4vw,34px);font-weight:800;letter-spacing:-1px;margin:0 0 30px;}
-
-.sd-services{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
-.sd-service{display:flex;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;}
-.sd-service-num{font-weight:800;color:color-mix(in srgb,var(--accent) 62%,#fff);font-size:15px;min-width:26px;flex:none;}
-.sd-service h3{margin:0 0 6px;font-size:17px;font-weight:700;}
-.sd-service p{margin:0;color:var(--muted);font-size:14px;line-height:1.55;}
-
-.sd-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--panel);}
-.sd-table{width:100%;border-collapse:collapse;font-size:14.5px;min-width:520px;}
-.sd-table th{text-align:left;padding:16px 20px;background:rgba(139,147,184,.08);color:var(--muted);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.5px;}
-.sd-table td{padding:16px 20px;border-top:1px solid var(--line);}
-.sd-table tbody tr:first-child td{border-top:none;}
-.sd-price{font-weight:700;color:color-mix(in srgb,var(--accent) 62%,#fff);white-space:nowrap;}
-.sd-note{color:var(--muted);font-size:13px;margin:14px 2px 0;}
-
-.sd-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
-.sd-step{background:var(--panel);border:1px solid var(--line);border-left:2px solid var(--accent);border-radius:14px;padding:22px;}
-.sd-step-num{width:34px;height:34px;border-radius:50%;background:var(--accent-solid);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-weight:800;margin-bottom:14px;}
-.sd-step h4{margin:0 0 8px;font-size:16px;font-weight:700;}
-.sd-step p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.55;}
-
-.sd-projects{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
-.sd-project{display:flex;flex-direction:column;align-items:center;gap:16px;background:var(--panel);
- border:1px solid var(--line);border-radius:20px;padding:26px 16px 22px;transition:.25s;}
-.sd-project.is-link{cursor:pointer;}
-.sd-project.is-link:hover{border-color:rgba(33,64,240,.6);transform:translateY(-4px);box-shadow:0 16px 40px rgba(0,0,0,.6);}
-.sd-project{height:100%;}
-.sd-project-body{text-align:center;padding:0;display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:auto;width:100%;}
-.sd-project-body h4{margin:0;font-size:16px;font-weight:700;line-height:1.35;min-height:2.7em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
-.sd-project-handle{min-height:20px;max-width:100%;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.sd-project.is-link .sd-project-handle{color:#7f9bff;font-weight:600;}
-.sd-project-result{display:flex;align-items:flex-start;justify-content:center;gap:6px;min-height:2.7em;font-size:12.5px;line-height:1.35;color:#cbd5e1;text-align:left;}
-.sd-project-result svg{color:#7f9bff;margin-top:1px;}
-.sd-project-result em{font-style:normal;color:var(--muted);}
-
-.sd-faq{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
-.sd-faq-item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px;}
-.sd-faq-q{font-size:16px;font-weight:700;color:var(--fg);margin-bottom:10px;}
-.sd-faq-a{color:var(--muted);font-size:14.5px;line-height:1.65;}
-@media(max-width:820px){.sd-faq{grid-template-columns:1fr;}}
-
-.sd-others{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
-.sd-other{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;transition:.2s;color:var(--fg);}
-.sd-other:hover{transform:translateY(-3px);border-color:var(--accent);}
-.sd-other-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;}
-.sd-other b{display:block;font-size:15px;}
-.sd-other span{font-size:12.5px;color:var(--muted);}
-.sd-other-arrow{margin-left:auto;color:var(--muted);font-size:18px;}
-
-
-@media(max-width:820px){
-  .sd-hero{padding-top:46px;}
-  .sd-services,.sd-steps,.sd-projects,.sd-others{grid-template-columns:1fr;}
-  .sd-steps{grid-template-columns:1fr 1fr;}
-}
-@media(max-width:640px){
-  .sd-table-wrap{overflow:visible;border:none;background:none;}
-  .sd-table{min-width:0;display:block;}
-  .sd-table thead{display:none;}
-  .sd-table tbody,.sd-table tr,.sd-table td{display:block;width:100%;}
-  .sd-table tr{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 4px;margin-bottom:12px;}
-  .sd-table td{display:flex;justify-content:space-between;gap:16px;border:none;padding:6px 16px;text-align:right;}
-  .sd-table td::before{content:attr(data-label);color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;text-align:left;flex:none;padding-top:2px;}
-  .sd-table td:first-child{font-weight:700;text-align:left;padding-bottom:10px;}
-  .sd-table td:first-child::before{display:none;}
-}
-@media(max-width:520px){.sd-steps{grid-template-columns:1fr;}.sd-nav-links a:not(.sd-nav-cta):not(.sd-lng){display:none;}}
-      ` }} />
     </div>
   );
 }
